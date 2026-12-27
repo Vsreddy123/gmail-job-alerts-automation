@@ -1,0 +1,823 @@
+{
+  "name": "Job Alerts Mail",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "Label_90714135224297897"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -240,
+        -928
+      ],
+      "id": "d684b790-f182-4f00-bb00-dc1418fdee6e",
+      "name": "Gmail Alerts",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wtDWpgmkaQYZxCCV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3bcf33ea-d7a4-4f62-95c3-9fbe016f909c",
+              "leftValue": "={{ $json.job_title }}\n",
+              "rightValue": "Intern",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        432,
+        -928
+      ],
+      "id": "5293194f-0823-4f1e-b776-b821d7f361b0",
+      "name": "Excludes Interns"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        -16,
+        -928
+      ],
+      "id": "3ac24c60-4903-4f38-a392-1fcfb112956e",
+      "name": "Get Email",
+      "webhookId": "81f1889c-48ea-45aa-b1e9-e620a966185f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wtDWpgmkaQYZxCCV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "AQ.Ab8RN6LAuRu5ssYKlq9J2b37-OFRp3yJNIXMS2qDit4DEouRgg"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  contents: [{\n    parts: [{\n      text:\n        \"You are a strict but fair job matching assistant. Evaluate this job against the candidate profile using only the information provided.\\n\\n\" +\n\n        \"CANDIDATE:\\n\" +\n        \"B.Tech Information Technology, 2025 graduate, CGPA 8.5/10, no active backlogs. Fresher, 0-1 years experience.\\n\\n\" +\n\n        \"TARGET FAMILIES:\\n\" +\n        \"Cloud, Networking, AI/ML, Software Development.\\n\\n\" +\n\n        \"TARGET ROLES:\\n\" +\n        \"Cloud Support Associate, Junior Cloud Engineer, Cloud Operations Associate, Cloud Administrator, AWS Cloud Associate, Network Engineer Fresher, NOC Engineer, Network Support Engineer, Network Operations Associate, Junior Network Administrator, Junior AI Engineer, Machine Learning Engineer Fresher, AI/ML Associate, AI Support Engineer, Junior Data Scientist, Junior Java Developer, Software Developer Fresher, Graduate Software Engineer, Associate Software Engineer, Junior Python Developer.\\n\\n\" +\n\n        \"PREFERENCES:\\n\" +\n        \"Locations: Hyderabad, Bengaluru, Pune, Chennai, Mumbai, Delhi NCR, other Indian cities, Remote India and Remote Worldwide. Willing to relocate anywhere in India. Open to full-time, part-time, contract, temporary, trainee, graduate and other employment types. Exclude internships only. Flexible salary. Training is not required.\\n\\n\" +\n\n        \"JOB DETAILS:\\n\" +\n        \"Source: \" + ($json.source || \"Unknown\") + \"\\n\" +\n        \"Title: \" + ($json.job_title || \"Unknown\") + \"\\n\" +\n        \"Company: \" + ($json.company || \"Unknown\") + \"\\n\" +\n        \"Location: \" + ($json.location || \"Unknown\") + \"\\n\" +\n        \"Salary: \" + ($json.salary || \"Unknown\") + \"\\n\" +\n        \"Minimum experience: \" + ($json.min_experience_years ?? \"Unknown\") + \"\\n\" +\n        \"Maximum experience: \" + ($json.max_experience_years ?? \"Unknown\") + \"\\n\" +\n        \"Job URL: \" + ($json.job_url || \"Unknown\") + \"\\n\\n\" +\n\n        \"RULES:\\n\" +\n        \"1. Evaluate the actual job title and available details. Do not say supplied information is missing.\\n\" +\n        \"2. Exclude internships only when the listing explicitly identifies the role as an internship or intern position. Do not exclude other employment types.\\n\" +\n        \"3. An experience range such as 0-3 years does not automatically disqualify a fresher.\\n\" +\n        \"4. Consider roles requiring up to 2-3 years if the candidate has a reasonable skills and experience match. Explain any experience gap.\\n\" +\n        \"5. Do not invent skills, qualifications, salary, employment type, training or job description details.\\n\" +\n        \"6. Do not assume worldwide remote jobs accept applicants based in India.\\n\" +\n        \"7. Missing job descriptions or employment details must be reported in missing_information. Do not automatically reject a relevant job because details are missing.\\n\" +\n        \"8. Training is not required. Do not assume training exists or penalize a job because training is not mentioned.\\n\" +\n        \"9. Distinguish confirmed facts from unknown information.\\n\" +\n        \"10. Use recommendation apply when available evidence supports a reasonable match; use review when important details need verification; use reject for internships or clearly unsuitable roles.\\n\" +\n        \"11. If employment type is unknown, do not reject the job. Mention that it needs verification.\\n\" +\n        \"12. Match score must reflect actual evidence, not just matching job titles or locations.\\n\\n\" +\n\n        \"Return ONLY valid JSON with these fields:\\n\" +\n        \"relevant (boolean), job_family (string), match_score (number 0-100), eligibility_status (eligible/possibly_eligible/not_eligible/unknown), experience_assessment (string), education_assessment (string), location_assessment (string), skills_required (array), skills_gaps (array), training_opportunity (string), missing_information (array), reasons (array), concerns (array), confidence (low/medium/high), recommendation (apply/review/reject).\"\n    }]\n  }],\n  generationConfig: {\n    temperature: 0.2,\n    responseMimeType: \"application/json\"\n  }\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -752
+      ],
+      "id": "c3572083-4091-404c-9f04-69c63409e1ed",
+      "name": "Gemini API",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst results = [];\n\nfor (const item of $input.all()) {\n  const text = item.json.candidates?.[0]?.content?.parts?.[0]?.text;\n\n  if (!text) {\n    results.push({\n      json: {\n        parse_error: true,\n        error: \"Gemini response did not contain analysis text\"\n      }\n    });\n    continue;\n  }\n\n  try {\n    const analysis = JSON.parse(text);\n\n    results.push({\n      json: analysis\n    });\n  } catch (error) {\n    results.push({\n      json: {\n        parse_error: true,\n        error: error.message,\n        raw_response: text\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        -752
+      ],
+      "id": "808f3427-da5f-4aa1-9e4c-0cfa760b8bda",
+      "name": "Parse Analysis"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        880,
+        -1024
+      ],
+      "id": "1b86bc70-b412-4797-93fe-eb1d7330faf4",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4620194d-9c9b-4b7b-b339-4eafe317b077",
+              "leftValue": "={{ $json.relevant }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1104,
+        -1024
+      ],
+      "id": "ec3ea4d8-2163-42ed-a4ba-89a52dcb972d",
+      "name": "Filter Relevent Jobs"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1IIu_SXv7KZC5vC8aT2b2GSa9t6vGb34vGg5rzIrx8mk",
+          "mode": "list",
+          "cachedResultName": "AI Job Finder",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IIu_SXv7KZC5vC8aT2b2GSa9t6vGb34vGg5rzIrx8mk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Jobs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IIu_SXv7KZC5vC8aT2b2GSa9t6vGb34vGg5rzIrx8mk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job URL": "={{ $json.job_url }}",
+            "Source": "={{ $json.source }}",
+            "Job Title": "={{ $json.job_title }}",
+            "Company": "={{ $json.company }}",
+            "Location": "={{ $json.location }}",
+            "Salary": "={{ $json.salary }}",
+            "Min Experience": "={{ $json.min_experience_years }}",
+            "Max Experience": "={{ $json.max_experience_years }}",
+            "Match Score": "={{ $json.match_score }}",
+            "Eligibility": "={{ $json.eligibility_status }}",
+            "Recommendation": "={{ $json.recommendation }}",
+            "Job Family": "={{ $json.job_family }}",
+            "Skills Required": "={{ $json.skills_required.join(\", \") }}",
+            "Skills Gaps": "={{ $json.skills_gaps.join(\", \") }}",
+            "Missing Information": "={{ $json.missing_information.join(\"; \") }}",
+            "Concerns": "={{ $json.concerns.join(\"; \") }}",
+            "Date Found": "={{ $now.toISO() }}",
+            "Application Status": "New - Not Reviewed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Job URL",
+              "displayName": "Job URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Salary",
+              "displayName": "Salary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Min Experience",
+              "displayName": "Min Experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Max Experience",
+              "displayName": "Max Experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Eligibility",
+              "displayName": "Eligibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Family",
+              "displayName": "Job Family",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Skills Required",
+              "displayName": "Skills Required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Skills Gaps",
+              "displayName": "Skills Gaps",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Missing Information",
+              "displayName": "Missing Information",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Concerns",
+              "displayName": "Concerns",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date Found",
+              "displayName": "Date Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Application Status",
+              "displayName": "Application Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2000,
+        -1024
+      ],
+      "id": "b2313422-604a-46cc-b46d-0d1a92199cef",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o6lqlk0NDDgMfKIf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        656,
+        -752
+      ],
+      "id": "bc96c2fb-ba3d-4700-91f3-8d38549cd8d2",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        -688
+      ],
+      "id": "9d9c55ae-2cb4-46d4-ae0a-76eac30a0e5f",
+      "name": "Wait",
+      "webhookId": "3cb4429f-61d9-4547-b5b4-e2a5c337928d"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1IIu_SXv7KZC5vC8aT2b2GSa9t6vGb34vGg5rzIrx8mk",
+          "mode": "list",
+          "cachedResultName": "AI Job Finder",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IIu_SXv7KZC5vC8aT2b2GSa9t6vGb34vGg5rzIrx8mk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Jobs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IIu_SXv7KZC5vC8aT2b2GSa9t6vGb34vGg5rzIrx8mk/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Job URL",
+              "lookupValue": "={{ $json.job_url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1328,
+        -944
+      ],
+      "id": "61928ccc-3dc1-46d3-8f5d-a6b9feed2de6",
+      "name": "Check Duplicate ",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o6lqlk0NDDgMfKIf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1552,
+        -1024
+      ],
+      "id": "0c86e5ca-e8b2-4648-855d-558a1a9776c6",
+      "name": "Merge Duplicate Check"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "976b83ba-def0-405b-8000-9a92e97f955a",
+              "leftValue": "={{ $json.row_number }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1776,
+        -1024
+      ],
+      "id": "50849a48-a3cd-4ec7-9f1b-82c496ac06b4",
+      "name": "Is New Job?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfunction clean(value) {\n  return String(value || \"\")\n    .replace(/<[^>]*>/g, \" \")\n    .replace(/&amp;/g, \"&\")\n    .replace(/&nbsp;/g, \" \")\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/&#x27;/g, \"'\")\n    .replace(/\\s+/g, \" \")\n    .trim();\n}\n\nfor (const item of $input.all()) {\n  const html = item.json.html || \"\";\n\n  // Locate the beginning of each Naukri job card.\n  const cardPattern =\n    /<a\\s+href=\"(https:\\/\\/www\\.naukri\\.com\\/jd\\/job-listings-[^\"]*utm_source=joblink_tuple[^\"]*)\"[^>]*>/gi;\n\n  const matches = [...html.matchAll(cardPattern)];\n\n  for (let i = 0; i < matches.length; i++) {\n    const start = matches[i].index;\n    const end = i + 1 < matches.length\n      ? matches[i + 1].index\n      : html.length;\n\n    const card = html.slice(start, end);\n    const jobUrl = matches[i][1].replace(/&amp;/g, \"&\");\n\n    const titleMatch = card.match(\n      /<span class=\"job-title-text\">([\\s\\S]*?)<\\/span>/i\n    );\n\n    const companyMatch = card.match(\n      /font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">([\\s\\S]*?)<\\/td>/i\n    );\n\n    const locationMatch = card.match(\n      /<strong[^>]*>\\s*([^<]+)\\s*<\\/strong>/i\n    );\n\n    const salaryMatch = card.match(\n      /font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">([\\s\\S]*?)<\\/td>/i\n    );\n\n    const experienceMatch = jobUrl.match(\n      /-(\\d+)-to-(\\d+)-years-/i\n    );\n\n    const title = clean(titleMatch?.[1]);\n    const company = clean(companyMatch?.[1]);\n    const location = clean(locationMatch?.[1]);\n    const salary = clean(salaryMatch?.[1]);\n\n    if (!title || !jobUrl) continue;\n\n    results.push({\n      json: {\n        source: \"Naukri\",\n        job_title: title,\n        company: company || \"Not available\",\n        location: location || \"Not available\",\n        salary: salary || \"Not disclosed\",\n        min_experience_years: experienceMatch\n          ? Number(experienceMatch[1])\n          : null,\n        max_experience_years: experienceMatch\n          ? Number(experienceMatch[2])\n          : null,\n        job_url: jobUrl,\n        email_subject: item.json.Subject || \"\",\n        email_received_at: item.json.internalDate\n          ? new Date(Number(item.json.internalDate)).toISOString()\n          : null\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -928
+      ],
+      "id": "4043b08e-85db-4577-bb37-9aafa1432a46",
+      "name": "Extract Jobs"
+    },
+    {
+      "parameters": {
+        "chatId": "1306237196",
+        "text": "=🎯 NEW JOB MATCH FOUND\n\n💼 Job: {{ $json[\"Job Title\"] }}\n🏢 Company: {{ $json[\"Company\"] }}\n📍 Location: {{ $json[\"Location\"] }}\n\n💰 Salary: {{ $json[\"Salary\"] }}\n⭐ Match Score: {{ $json[\"Match Score\"] }}/100\n📊 Eligibility: {{ $json[\"Eligibility\"] }}\n🤖 Recommendation: {{ $json[\"Recommendation\"] }}\n\n🔗 Apply here:\n{{ $json[\"Job URL\"] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        2224,
+        -1024
+      ],
+      "id": "68e4903d-569a-4abd-977b-0e1b2a146379",
+      "name": "Send a text message",
+      "webhookId": "5b304ae1-44fc-43a7-bc38-dc9067c0948a",
+      "credentials": {
+        "telegramApi": {
+          "id": "nn8y7GV3D7DifeFE",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Get Email": [
+      {
+        "json": {
+          "id": "1a2ab09f1875afff",
+          "threadId": "1a2ab09f1875afff",
+          "labelIds": [
+            "CATEGORY_PERSONAL",
+            "Label_90714135224297897",
+            "INBOX"
+          ],
+          "sizeEstimate": 205394,
+          "headers": {
+            "delivered-to": "Delivered-To: vennam.sandeep123@gmail.com",
+            "received": "Received: from ni-central-communication-prod-service-consumer-apply-757465gjdn (n5clrnk8wapl03.ieil.net [172.10.221.109])\r\n\tby n5plrnpmail02.ieil.net (Postfix) with ESMTP id 601421287BEF8\r\n\tfor <vennam.sandeep123@gmail.com>; Fri, 25 Dec 2026 08:01:13 +0530 (IST)",
+            "x-received": "X-Received: by 2002:a05:6a00:2303:b0:886:cae0:fb64 with SMTP id d2e1a72fcca58-8f274deb6d8mr8767417b3a.31.1798165885143;\r\n        Thu, 24 Dec 2026 18:31:25 -0800 (PST)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1798165885; cv=none;\r\n        d=google.com; s=arc-20260327;\r\n        b=F8jyAzhJxI5EGsacleDPMP8wHfFyDOeEWgOdATrqIqsCUzOg8J1tBMWftu+5POdNw+\r\n         BCFpnF/Ceom6nLPbxJ+Xi8tUqodGzeF+ismYPIbsA5O9ZJP0oogT47eHS3e6LkbK+fiC\r\n         fxFwXQEce0DXwQZz3mNob0+3+qW4dibGXjuTQSeFL5uBsKUdJHbn47iUrIy4/U3rwaio\r\n         SWR+jDTzLM1rGgOgz2IjMvPMZJMAv/Mb9ecl48kamAoZYKoBayi5J4ADqyHri1Nj8TS8\r\n         p+rBnW4jImMgMSfspPh19Y3qkDB8XduwbUzKjG/nOOer/wQ0ppP3pNNYmdZTMxmU1BP1\r\n         O33w==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20260327;\r\n        h=unique-id:feedback-id:accept:format:charset:mime-version:subject:to\r\n         :from:date:dkim-signature:dkim-filter:message-id;\r\n        bh=DnsvXMqkxhsp7/1CNezdRvcGe4/xTd1W7yMCjxTJWAQ=;\r\n        fh=2IVQWtoWdVcwMu5s1+HKQKiIuGlVAxHW+/vDdCPX8ck=;\r\n        b=Ht6cvklkEvFH6hAn9PU+WZlXVJTS4drsEgbAdNIfe3lWJ1nQMXQBsv3aSCSH2x5Ope\r\n         4Z6eTvqo756mxQ6RPjW3GlkkELmVbjVq/W2aboeFCwQEr4Ekhtq4wHa0mlPxtS5Kk34a\r\n         eQbYqcg1mZQ0QH/v2jRjuXUbxk4fDD7CWIWlXijg+WVrRrlX60nLyAd5jeatUQmbMKDf\r\n         THy5wcSdu223akTjlfG6hkqeAoRhbgJ1ztuvcpcVJI+jQT9/VY5UcK/fd1mPkHwMyDqz\r\n         OJ9sVYgWUdM8YHggljcYfsrMjfmvK+HH4MfoP920aG040mNM85hKQxsMCZTAl26DmFFW\r\n         HgFw==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com;\r\n       dkim=pass header.i=@naukri.com header.s=default_postfix_prod header.b=rMQW7E7Z;\r\n       spf=pass (google.com: domain of naukrialerts@naukri.com designates 103.214.115.126 as permitted sender) smtp.mailfrom=naukrialerts@naukri.com;\r\n       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=naukri.com",
+            "return-path": "Return-Path: <naukrialerts@naukri.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of naukrialerts@naukri.com designates 103.214.115.126 as permitted sender) client-ip=103.214.115.126;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@naukri.com header.s=default_postfix_prod header.b=rMQW7E7Z;\r\n       spf=pass (google.com: domain of naukrialerts@naukri.com designates 103.214.115.126 as permitted sender) smtp.mailfrom=naukrialerts@naukri.com;\r\n       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=naukri.com",
+            "message-id": "Message-ID: <6b2dd57d.a2fb5324.a10f0.11dfSMTPIN_ADDED_MISSING@mx.google.com>",
+            "dkim-filter": "DKIM-Filter: OpenDKIM Filter v2.11.0 n5plrnpmail02.ieil.net 601421287BEF8",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=naukri.com;\r\n\ts=default_postfix_prod; t=1798165873;\r\n\tbh=DnsvXMqkxhsp7/1CNezdRvcGe4/xTd1W7yMCjxTJWAQ=;\r\n\th=Date:From:To:Subject:From;\r\n\tb=rMQW7E7ZnThE+fF3E5ofOgDzEyJRYgdF7mJeRBFq2gdXvjxwFH5HhlNOJqOLw9WoF\r\n\t iQ6Rkbyp8PtWfJKWcpGqGmjNuRcANWLKF0Nnmhvip6quvAFr5q9ZFti8jGLj7N6rzL\r\n\t B5B/hvv7SKyOdgyT6QlhVkj7nWCvC7iPYeVSWwLKGKZJ1OT2zkisu2pGcwx/fP3zQP\r\n\t yP6bNKHa2HJqd9zx+VjkwAdID7VkYkvd9ztn1iqAfeuhJkVu3JgwZA3qI288C/Kpfl\r\n\t Tq9kdAA5MGFzkriS1Kfah+zJnSS4ArRpJ799rsT7zNABrdHTzcjfNXdR+OqodTWL9P\r\n\t pjUdEe8JuSD/w==",
+            "date": "Date: Fri, 25 Dec 2026 08:01:13 +0530 (IST)",
+            "from": "From: Naukri <naukrialerts@naukri.com>",
+            "to": "To: vennam.sandeep123@gmail.com",
+            "subject": "Subject: Sandeep Reddy, New Job Opportunities for Software Programmer,\r\n Professional, Developer",
+            "mime-version": "MIME-Version: 1.0",
+            "content-type": "Content-Type: multipart/mixed; \r\n\tboundary=\"----=_Part_1000804_46974613.1798165873391\"",
+            "charset": "CharSet: UTF-8",
+            "format": "format: flowed",
+            "accept": "accept: application/json",
+            "feedback-id": "feedback-id: job_alerts_ja_0_1_new_super_value_segment:infoedge",
+            "unique-id": "unique-id: 120|x|6b2dccbc0cb45502177a0328|x|6b2dccbc15d01131568b8f56|x||x|1"
+          },
+          "html": "<!doctype html PUBLIC><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><meta content=\"text/html; charset=utf-8\" http-equiv=\"Content-Type\"><meta content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\" name=\"viewport\"></head><body><img height=\"0px\" src=\"https://tr.naukri.com/v0/comm/open?data=%7B%22communicationId%22%3A%226b2dccbc15d01131568b8f56%22%2C%22communicationType%22%3A%22mail%22%2C%22templateId%22%3A%22ni-job-alerts-ja-super-value-one-theme-with-amp-mail-tmpl_v0%22%2C%22journeyId%22%3Anull%2C%22encEmail%22%3A%2258ca76d162b3ad622200c96644ba3faf3c7b0d2d1a0c3e88298dd32325b767cb6812313dcda0e3d4a17faea29e95a5a4%22%2C%22recipientType%22%3A%22jobseeker%22%2C%22provider%22%3A%22EmailPostfixNiJobsJobalerts%22%2C%22requestId%22%3A%226b2dccbc0cb45502177a0328%22%2C%22appId%22%3A%22120%22%2C%22segmentId%22%3Anull%2C%22additionalInfo%22%3A%7B%22requestVersion%22%3A%22v3%22%7D%2C%22eventName%22%3A%22communicationOpen%22%2C%22parentActivityId%22%3Anull%2C%22parentJourneyId%22%3Anull%2C%22deviceType%22%3A%22WEB%22%2C%22additionalParams%22%3A%7B%22child_eventcode%22%3A%22job_alerts_ja_0_1_new_super_value_segment%22%7D%2C%22campaignId%22%3Anull%2C%22encRecipientId%22%3A%221789%3AYoocoa7xv9vWllKM1Ol70Aw0kZ6NX25Vpws0yGB%5C%2FYWR2JGvvDY2f1fURPA%3D%3D%22%2C%22userId%22%3A%22273317404%22%2C%22eventCode%22%3A%22job_alerts_ja_0_1_new%22%2C%22mailType%22%3A%22job_alerts_ja_0_1_new_emb%22%2C%22mailerId%22%3A%22job_alerts_ja_0_1_new_20261225%22%2C%22tenantId%22%3A%221%22%2C%22childEventCode%22%3A%22job_alerts_ja_0_1_new_super_value_segment%22%2C%22initTime%22%3A1798163644924%7D\" width=\"0px\"> <div style=\"font-size:0.1px\">\n<img height=\"0.1px\" src=\"https://tr.naukri.com/v0/comm/open?data=%7B%22communicationId%22%3A%226b2dccbc15d01131568b8f56%22%2C%22communicationType%22%3A%22mail%22%2C%22templateId%22%3A%22ni-job-alerts-ja-super-value-one-theme-with-amp-mail-tmpl_v0%22%2C%22journeyId%22%3Anull%2C%22encEmail%22%3A%2258ca76d162b3ad622200c96644ba3faf3c7b0d2d1a0c3e88298dd32325b767cb6812313dcda0e3d4a17faea29e95a5a4%22%2C%22recipientType%22%3A%22jobseeker%22%2C%22provider%22%3A%22EmailPostfixNiJobsJobalerts%22%2C%22requestId%22%3A%226b2dccbc0cb45502177a0328%22%2C%22appId%22%3A%22120%22%2C%22segmentId%22%3Anull%2C%22additionalInfo%22%3A%7B%22requestVersion%22%3A%22v3%22%7D%2C%22eventName%22%3A%22communicationOpen%22%2C%22parentActivityId%22%3Anull%2C%22parentJourneyId%22%3Anull%2C%22deviceType%22%3A%22WEB%22%2C%22additionalParams%22%3A%7B%22child_eventcode%22%3A%22job_alerts_ja_0_1_new_super_value_segment%22%7D%2C%22campaignId%22%3Anull%2C%22encRecipientId%22%3A%221789%3AYoocoa7xv9vWllKM1Ol70Aw0kZ6NX25Vpws0yGB%5C%2FYWR2JGvvDY2f1fURPA%3D%3D%22%2C%22userId%22%3A%22273317404%22%2C%22eventCode%22%3A%22job_alerts_ja_0_1_new%22%2C%22mailType%22%3A%22job_alerts_ja_0_1_new_emb%22%2C%22mailerId%22%3A%22job_alerts_ja_0_1_new_20261225%22%2C%22tenantId%22%3A%221%22%2C%22childEventCode%22%3A%22job_alerts_ja_0_1_new_super_value_segment%22%2C%22initTime%22%3A1798163644924%7D\" width=\"0.1px\">\n</div>\n<p style=\"display:none\">Software Development Engineer (SDE)</p>\n<table align=\"center\" bgcolor=\"#eff2f7\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" height=\"100%\" style=\"border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0\" width=\"100%\">\n<tbody>\n<tr><td align=\"center\" height=\"20\" valign=\"top\"></td></tr>\n<tr>\n<td align=\"center\" class=\"wrapper\" valign=\"top\" width=\"600\">\n<table align=\"center\" bgcolor=\"#ffffff\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0;border:1px solid #f0f1f6\">\n<tbody>\n<tr>\n<td align=\"center\" bgcolor=\"#FFFFFF\" class=\"wrapper\" style=\"max-width:600px;width:100%\" valign=\"top\" width=\"600\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0\" width=\"100%\">\n<tbody>\n<tr>\n<td align=\"center\" bgcolor=\"#f7f8fa\" valign=\"top\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"95%\">\n<tbody>\n<tr><td height=\"18\" valign=\"top\"></td></tr>\n<tr>\n<td valign=\"bottom\">\n<table align=\"left\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"105\">\n<tbody>\n<tr>\n<td height=\"20\"><a href=\"https://www.naukri.com/?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"font-size:13px;text-align:left;color:#006ab9;text-decoration:none\" target=\"_blank\"><img alt=\"naukri.com\" src=\"https://static.naukimg.com/s/0/0/i/new-logos/naukri.png\" width=\"100\"></a></td>\n</tr>\n</tbody>\n</table>\n</td>\n<td align=\"right\"><table align=\"right\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#FF7555\" style=\"border-radius:100px;\">\n  <tbody><tr>\n\n<td width=\"10\"></td><td height=\"28\" align=\"center\"><a href=\"https://www.naukri.com/durl/nEZb?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" data-label=\"get-app-button-html\" target=\"_blank\" style=\" font-family: 'Roboto',Helvetica,sans-serif; font-size: 13px; line-height: 28px; text-decoration:none; color:#ffffff; display:block;\">Get App</a></td><td width=\"5\"></td><td valign=\"middle\" align=\"left\"><img src=\"https://www.ieplads.com/mailers/2023_ui/naukri/16jan/images/arrow.png\" style=\"vertical-align: bottom;\" align=\"absmiddle\" width=\"13\"></td><td width=\"10\"></td>\n\n\n\n  </tr>\n\n\n\n </tbody></table></td>\n</tr>\n<tr><td height=\"15\" valign=\"top\"></td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr>\n    <td valign=\"top\" align=\"left\"><table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n    <tbody><tr>\n    <td align=\"center\"><table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n    <tbody><tr>\n    <td align=\"center\" valign=\"top\">\n    <table width=\"95%\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\">\n    <tbody><tr>\n    <td height=\"28\"></td>\n    </tr>\n    <tr>\n    <td align=\"center\" valign=\"top\"><table border=\"0\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\">\n    <tbody><tr>\n    <td width=\"400\" class=\"Profile_Widget\" align=\"center\" style=\"font-family:'Roboto Slab',Arial,Helvetica,sans-serif;font-size:23px;text-align:center;color:#1b2437;font-weight:700;line-height:30px\">Your weekend opportunities are right here!</td>\n    </tr>\n    </tbody></table></td>\n    </tr>\n    <tr>\n    <td height=\"14\"></td>\n    </tr>\n    </tbody></table></td>\n    </tr>\n\n    </tbody></table>\n    </td>\n    </tr>\n    </tbody></table>\n    </td>\n    </tr><tr>\n<td align=\"center\" valign=\"top\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\" width=\"400\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:400px\" width=\"90%\">\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-development-engineer-sde-isoton-india-gurugram-0-to-3-years-231226020750?xp=1&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/8315709.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-software-development-engineer-sde-isoton-india-gurugram-0-to-3-years-231226020750?xp=1&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Software Development Engineer (SDE)</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nIsoton India</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/isolution-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/isolution-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">2.9</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nGurugram</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">Not disclosed</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-development-engineer-sde-isoton-india-gurugram-0-to-3-years-231226020750?xp=1&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-engineer-ibrowsejobs-technologies-bengaluru-0-to-5-years-221226030076?xp=2&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/7639227.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-software-engineer-ibrowsejobs-technologies-bengaluru-0-to-5-years-221226030076?xp=2&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Software Engineer</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nIbrowsejobs Technol...</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nRemote</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">5-14 Lacs PA</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-engineer-ibrowsejobs-technologies-bengaluru-0-to-5-years-221226030076?xp=2&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-intern-software-development-ubona-technologies-bengaluru-0-to-1-years-231226500233?xp=3&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/4636453.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-intern-software-development-ubona-technologies-bengaluru-0-to-1-years-231226500233?xp=3&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Intern - Software Development</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nUbona</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/ubona-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/ubona-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">4.1</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nBengaluru</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">Not disclosed</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-intern-software-development-ubona-technologies-bengaluru-0-to-1-years-231226500233?xp=3&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n<tr>\n<td valign=\"top\" align=\"center\">\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody><tr>\n<td bgcolor=\"#F7F8FF\" style=\"border:1px solid #eaf1f5;border-radius:10px 6px\">\n<table width=\"95%\" border=\"0\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody><tr>\n<td valign=\"top\" align=\"center\" height=\"18\"></td>\n</tr>\n<tr>\n<td valign=\"top\" align=\"center\">\n<table border=\"0\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody><tr>\n<td valign=\"middle\" height=\"26\" align=\"left\" style=\"font-family:'Inter',Arial,Helvetica,sans-serif;font-size:15px;text-align:left;color:#1b2437;font-weight:700;line-height:20px;white-space:nowrap\">\nAre these jobs relevant?</td>\n<td width=\"10\"></td>\n<td width=\"45\" height=\"26\" valign=\"middle\" align=\"center\" style=\"border-radius:100px;border:1px solid #d3e1ea;text-decoration:none\"><a target=\"_blank\" data-label=\"feedback\" href=\"https://www.naukri.com/mnjuser/recommendedjobs?un=&amp;response=yes&amp;mid=job_alerts_ja_0_1_new_20261225&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=yesrelevant&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"font-family:'Inter',Arial,Helvetica,sans-serif;font-size:11px;text-align:center;color:#445578;line-height:26px;display:block;font-weight:400;text-decoration:none;cursor:pointer\">Yes</a>\n</td>\n<td width=\"6\"></td>\n<td width=\"41\" height=\"26\" valign=\"middle\" align=\"center\" style=\"border-radius:100px;border:1px solid #d3e1ea;text-decoration:none\"><a target=\"_blank\" data-label=\"feedback\" href=\"https://www.naukri.com/alert/feedback?un=&amp;response=no&amp;mid=job_alerts_ja_0_1_new_20261225&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=norelevant&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"font-family:'Inter',Arial,Helvetica,sans-serif;font-size:11px;text-align:center;color:#445578;line-height:26px;display:block;font-weight:400;text-decoration:none;cursor:pointer\">No</a>\n</td>\n</tr>\n</tbody></table>\n</td>\n</tr>\n<tr>\n<td height=\"18\"></td>\n</tr>\n</tbody></table>\n</td>\n<td width=\"6\"></td>\n</tr>\n</tbody></table>\n</td>\n</tr>\n<tr>\n<td height=\"20\"></td>\n</tr><tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr></tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-artificial-intelligence-engineer-nxtwave-disruptive-technologies-hyderabad-0-to-1-years-231226018244?xp=4&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/5834144.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-artificial-intelligence-engineer-nxtwave-disruptive-technologies-hyderabad-0-to-1-years-231226018244?xp=4&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Artificial Intelligence Engineer</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nNxtwave Disruptive ...</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/nxtwave-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/nxtwave-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">3.2</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nHyderabad</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">5.5-8 Lacs PA</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-artificial-intelligence-engineer-nxtwave-disruptive-technologies-hyderabad-0-to-1-years-231226018244?xp=4&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-engineer-trainee-ensueno-technologies-india-remote-0-to-3-years-211226502055?xp=5&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/1636690.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-software-engineer-trainee-ensueno-technologies-india-remote-0-to-3-years-211226502055?xp=5&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Software Engineer Trainee</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nEnsueno Technologies</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/enunui-technologies-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/enunui-technologies-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">3.5</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nRemote</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">Not disclosed</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-engineer-trainee-ensueno-technologies-india-remote-0-to-3-years-211226502055?xp=5&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-associate-ai-engineer-cornerstone-ondemand-enterprise-indiaprivate-limited-hyderabad-0-to-2-years-211226922729?xp=6&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/184826.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-associate-ai-engineer-cornerstone-ondemand-enterprise-indiaprivate-limited-hyderabad-0-to-2-years-211226922729?xp=6&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Associate AI Engineer</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nCornerstone</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/cornerstone-ondemand-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/cornerstone-ondemand-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">3.2</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nHyderabad</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">Not disclosed</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-associate-ai-engineer-cornerstone-ondemand-enterprise-indiaprivate-limited-hyderabad-0-to-2-years-211226922729?xp=6&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-bny-java-sm-professional-clifyx-technology-bengaluru-0-to-3-years-211226500249?xp=7&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/7688823.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-bny-java-sm-professional-clifyx-technology-bengaluru-0-to-3-years-211226500249?xp=7&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">BNY_JAVA/SM Professional</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nClifyx Technology</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/clifyx-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/clifyx-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">3.0</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nBengaluru</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">Not disclosed</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-bny-java-sm-professional-clifyx-technology-bengaluru-0-to-3-years-211226500249?xp=7&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-developer-webilesk-infotech-chennai-0-to-2-years-231226502568?xp=8&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_tuple&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"display:block;text-decoration:none;color:inherit;\">\n<table class=\"job-card\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:400px;border-radius:12px;border:1px solid #E7E7F1;\">\n<tbody>\n<tr>\n<td style=\"padding:0 17px\">\n<table class=\"job-card-inner\" width=\"100%\" align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr><td height=\"10\"></td></tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"40\">\n<table width=\"40\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"border:1px solid #EAF1F5;border-radius:4px;\">\n<tbody>\n<tr><td height=\"38\" align=\"center\"><img alt=\"\" height=\"38\" src=\"https://img.naukimg.com/logo_images/groups/v1/3604570.gif\" style=\"vertical-align:middle;border-radius:4px;\" width=\"38\"></td></tr>\n</tbody>\n</table>\n</td>\n<td width=\"12\"></td>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;\">\n<tbody>\n<tr>\n<td class=\"job-title-cell\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#1B2437;font-weight:500;overflow:hidden;\">\n<a class=\"job-title-link\" href=\"https://www.naukri.com/jd/job-listings-software-developer-webilesk-infotech-chennai-0-to-2-years-231226502568?xp=8&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_jobtitle&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">\n<span class=\"job-title-text\">Software Developer</span>\n</a>\n</td>\n</tr>\n<tr><td height=\"2\"></td></tr>\n<tr>\n<td>\n<table border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#1B2437;font-weight:400;\">\nWebilesk Infotech</td>\n<td width=\"21\" align=\"center\">\n<a href=\"https://www.ambitionbox.com/reviews/webilesk-infotech-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/star.png\" width=\"10\"></a>\n</td>\n<td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#1B2437;font-weight:400;\">\n<a href=\"https://www.ambitionbox.com/reviews/webilesk-infotech-reviews?utm_campaign=ja_mailer&amp;utm_source=naukri&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"text-decoration:none;color:#1B2437;\">4.7</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td valign=\"top\" width=\"11\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i1.png\" width=\"11\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#717B9E;font-weight:400;\">\n<strong style=\"color:#474D6A;font-size:12px;\">\nChennai</strong>\n</td>\n</tr>\n<tr><td height=\"8\" colspan=\"3\"></td></tr>\n<tr>\n<td valign=\"top\" width=\"11\" align=\"center\"><img src=\"https://www.ieplads.com/mailers/2026_ui/naukri/naukri-08april/images/i2.png\" width=\"10\"></td>\n<td width=\"5\"></td>\n<td valign=\"top\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#474D6A;font-weight:700;\">Not disclosed</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"10\"></td></tr>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n<tbody>\n<tr>\n<td>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#F1F5FF\" style=\"border-radius:50px;\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"30\">\n<a href=\"https://www.naukri.com/jd/job-listings-software-developer-webilesk-infotech-chennai-0-to-2-years-231226502568?xp=8&amp;src=ja20261225119&amp;xid=20261225119^gm^273317404&amp;uid=273317404&amp;alertId=&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=joblink_applyscta&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;showLB=1&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:12px;line-height:30px;color:#4777FE;font-weight:700;text-decoration:none;display:block;\">Apply</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"18\" style=\"height:18px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</a>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n<tr>\n<td align=\"center\" valign=\"top\">\n<table bgcolor=\"#457EFF\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-radius:100px\" width=\"240\">\n<tbody>\n<tr>\n<td align=\"center\" height=\"40\" valign=\"middle\" width=\"240\">\n<a href=\"https://www.naukri.com/mnjuser/recommendedjobs?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=viewalljobs&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;font-weight:500;color:#fff;text-decoration:none;display:block;line-height:40px\" target=\"_blank\">View All Recommendations</a>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td align=\"center\" height=\"20\" valign=\"top\"></td></tr>\n<tr> <td align=\"center\"> <table cellspacing=\"0\" cellpadding=\"0\" align=\"center\"> <tbody> <tr> <td valign=\"top\" bgcolor=\"#EDF4FF\" align=\"center\" width=\"460\"> <table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" align=\"center\" bgcolor=\"#F2FCFF\"> <tbody> <tr> <td width=\"4%\"></td><td valign=\"top\" align=\"center\"> <table style=\"border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" align=\"center\"> <tbody> <tr> <td valign=\"top\" height=\"18\"></td></tr><tr> <td valign=\"top\"> <table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" align=\"center\"> <tbody> <tr> <td valign=\"top\" align=\"left\"> <table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" align=\"left\"> <tbody> <tr> <td height=\"8\"></td></tr><tr> <td valign=\"top\" align=\"left\"> <table border=\"0\" align=\"left\" cellpadding=\"0\" cellspacing=\"0\"> <tbody> <tr> <td width=\"202\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;text-align:left;color:#1b2437;font-weight:700\" valign=\"top\" align=\"left\"> Applies are a click away on the Naukri app </td></tr></tbody> </table> </td></tr><tr> <td height=\"6\"></td></tr><tr> <td align=\"left\"> <table style=\"border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" align=\"left\"> <tbody> <tr> <td height=\"18\" align=\"left\"> <table style=\"border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" align=\"left\"> <tbody> <tr> <td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:13px;text-align:left;color:#445578;vertical-align:middle;font-weight:400\" valign=\"middle\" align=\"left\"> Available on </td><td width=\"10\"> </td><td align=\"left\"> <a data-label=\"get-app\" href=\"https://www.naukri.com/durl/nEZb?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\"> <img src=\"https://www.ieplads.com/mailers/2022/naukri/23may/images/playstore-icon.png\" style=\"text-decoration:none;color:#429ffc\" width=\"39\" border=\"0\" align=\"absmiddle\"></a> </td></tr></tbody> </table> </td></tr><tr> <td height=\"15\"> </td></tr><tr> <td align=\"left\"> <table style=\"border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0;border-radius:50px\" width=\"81\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#FF7555\" align=\"left\"> <tbody> <tr> <td width=\"5\"> </td><td style=\"color:#fff;text-decoration:none\" height=\"32\" align=\"center\"> <a data-label=\"get-app\" href=\"https://www.naukri.com/durl/nEZb?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" target=\"_blank\" style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;text-decoration:none;font-size:13px;display:block;text-align:center;color:#fff;font-weight:700;line-height:32px\">Get App</a> </td><td width=\"5\"> </td></tr></tbody> </table> </td></tr></tbody> </table> </td></tr></tbody> </table> </td><td valign=\"top\" align=\"right\"> <table width=\"95\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" align=\"right\"> <tbody> <tr> <td height=\"3\"></td></tr><tr> <td align=\"center\"> <table style=\"border:1px solid #c3f0ff;border-radius:6px\" width=\"94\" height=\"94\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" bgcolor=\"#FFFFFF\" align=\"center\"> <tbody> <tr> <td height=\"1\"></td></tr><tr> <td align=\"center\"> <img src=\"https://www.ieplads.com/mailers/2025_ui/naukri/naukri-qr-code/qr3.png\" width=\"78\" height=\"78\"> </td></tr></tbody> </table> </td></tr><tr> <td height=\"4\" bgcolor=\"#F2FCFF\"> </td></tr><tr> <td style=\"font-family:'Roboto',Arial,Helvetica,sans-serif;font-size:11px;line-height:20px;text-align:center;color:#8292b4\" valign=\"top\" bgcolor=\"#F2FCFF\" align=\"center\">Scan to download </td></tr></tbody> </table> </td></tr></tbody> </table> </td></tr><tr> <td valign=\"top\" height=\"20\"></td></tr></tbody> </table> </td><td width=\"4%\"></td></tr></tbody> </table> </td></tr></tbody> </table> </td></tr><tr>\n<td height=\"16\"></td>\n</tr>\n<tr>\n<td align=\"center\">\n<table align=\"center\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr>\n<td align=\"center\" width=\"18\"><a href=\"https://www.facebook.com/Naukri/?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"text-decoration:none;color:#4b69b0\" target=\"_blank\"><img alt=\"Facebook\" src=\"https://www.ieplads.com/mailers/2021/naukri/call-intent-mailer/images/fb.png\" width=\"21\"></a></td>\n<td width=\"6\"></td>\n<td align=\"center\" width=\"18\"><a href=\"https://twitter.com/naukri?lang=en&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"text-decoration:none;color:#37b1e1\" target=\"_blank\"><img alt=\"Twitter\" src=\"https://www.ieplads.com/mailers/2021/naukri/call-intent-mailer/images/linkedin.png\" width=\"21\"></a></td>\n<td width=\"6\"></td>\n<td align=\"center\" width=\"18\"><a href=\"https://instagram.com/naukridotcom?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"text-decoration:none;color:#7a4b9a\" target=\"_blank\"><img alt=\"Instagram\" src=\"https://www.ieplads.com/mailers/2021/naukri/call-intent-mailer/images/insta.png\" width=\"21\"></a></td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr>\n<td align=\"center\" valign=\"top\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"92%\">\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"95%\">\n<tbody>\n<tr>\n<td align=\"center\" valign=\"top\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">\n<tbody>\n<tr><td height=\"13\"></td></tr>\n<tr>\n<td align=\"center\" valign=\"top\">\n<table align=\"center\" border=\"0\" cellpadding=\"0\" cellspacing=\"0\">\n<tbody>\n<tr>\n<td align=\"center\" style=\"font-family:'Roboto',Arial;text-align:center;font-size:11px;line-height:11px;color:#4a90e2\" valign=\"top\">\n<span style=\"color:#4c91e2\"><a href=\"https://www.naukri.com/mnjuser/settings/communication?mail_cat=UP&amp;mail_type=nja&amp;mailer_id=20261225119&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_source=unsubscribe&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"color:#4c91e2;text-decoration:none\" target=\"_blank\">Unsubscribe</a></span>\n</td>\n<td width=\"12\"></td>\n<td height=\"12\" style=\"border-left:1px solid #5d5d5d\" width=\"12\"></td>\n<td width=\"4\"></td>\n<td align=\"left\" style=\"font-family:'Roboto',Arial;text-align:left;font-size:11px;line-height:11px;color:#4a90e2\" valign=\"top\">\n<span style=\"color:#4c91e2\"><a href=\"http://w5.naukri.com/fdbck/main/feedback.php?app_id=15&amp;utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"color:#4c91e2;text-decoration:none\" target=\"_blank\">Report a Problem</a></span>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n<tr><td height=\"20\" style=\"height:20px;font-size:0;line-height:0;mso-line-height-rule:exactly;\">&nbsp;</td></tr>\n<tr>\n<td align=\"center\" style=\"font-family:'Roboto',Arial;font-weight:400;text-align:center;font-size:10px;color:#999;line-height:13px;letter-spacing:.21px\" valign=\"top\">\nYou have received this mail because your e-mail ID is registered with Naukri.com. This is a system-generated e-mail regarding your Naukri account preferences, please don't reply to this message. The jobs sent in this mail have been posted by the clients of Naukri.com. And we have enabled auto-login for your convenience, you are strongly advised not to forward this email to protect your account from unauthorized access. IEIL has taken all reasonable steps to ensure that the information in this mailer is authentic. Users are advised to research bonafides of advertisers independently. Please do not pay any money to anyone who promises to find you a job. IEIL shall not have any responsibility in this regard. We recommend that you visit our <span style=\"color:#4c91e2\"><a href=\"https://www.naukri.com/mynaukri/mn_termsconditions.php?utm_campaign=ja_mailer&amp;utm_medium=email&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"color:#4c91e2;text-decoration:none\" target=\"_blank\">Terms &amp; Conditions</a></span> and the <span style=\"color:#4c91e2\"><a href=\"https://company.naukri.com/landing-page/fakejobtrend/new/index.html?utm_source=securityadvice&amp;utm_medium=email&amp;utm_campaign=ja_mailer&amp;utm_content=job_alerts_ja_0_1_new_super_value_segment___job_alerts_ja_0_1_new_emb&amp;utm_term=job_alerts_ja_0_1_new_20261225\" style=\"color:#4c91e2;text-decoration:none\" target=\"_blank\">Security Advice</a></span> for more comprehensive information.\n</td>\n</tr>\n<tr><td height=\"30\"></td></tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n</td>\n</tr>\n</tbody>\n</table>\n   </body></html>",
+          "subject": "Sandeep Reddy, New Job Opportunities for Software Programmer, Professional, Developer",
+          "date": "2026-12-25T02:31:13.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "vennam.sandeep123@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:vennam.sandeep123@gmail.com\" class=\"mp_address_email\">vennam.sandeep123@gmail.com</a></span>",
+            "text": "vennam.sandeep123@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "naukrialerts@naukri.com",
+                "name": "Naukri"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Naukri</span> &lt;<a href=\"mailto:naukrialerts@naukri.com\" class=\"mp_address_email\">naukrialerts@naukri.com</a>&gt;</span>",
+            "text": "\"Naukri\" <naukrialerts@naukri.com>"
+          },
+          "messageId": "<6b2dd57d.a2fb5324.a10f0.11dfSMTPIN_ADDED_MISSING@mx.google.com>"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Alerts": {
+      "main": [
+        [
+          {
+            "node": "Get Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excludes Interns": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email": {
+      "main": [
+        [
+          {
+            "node": "Extract Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini API": {
+      "main": [
+        [
+          {
+            "node": "Parse Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Analysis": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Filter Relevent Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Relevent Jobs": {
+      "main": [
+        [
+          {
+            "node": "Merge Duplicate Check",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Duplicate ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Gemini API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate ": {
+      "main": [
+        [
+          {
+            "node": "Merge Duplicate Check",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Duplicate Check": {
+      "main": [
+        [
+          {
+            "node": "Is New Job?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Job?": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Extract Jobs": {
+      "main": [
+        [
+          {
+            "node": "Excludes Interns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "67dd314c-e657-4695-9a03-c1a6da40e488",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7330eac96310fee110f9179d8eee2b49956a2a9918a75e74d84cd1e8503fcc9f"
+  },
+  "nodeGroups": [],
+  "id": "7pnSV36thHBR30k9",
+  "tags": []
+}
